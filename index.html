@@ -799,8 +799,8 @@
   .gst1{display:grid;grid-template-columns:1fr 1fr;gap:18px}.gst1 .skpis.gk2{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
   .gst2 .skpis.gk6{grid-template-columns:repeat(6,minmax(0,1fr));margin:0 0 16px}.gst2 .skpis.gk6:last-child{margin:0}
   .gst3{display:grid;grid-template-columns:1fr 1fr;gap:18px}.gcol{min-width:0}
-  .gli{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}.gli:last-child{border-bottom:0}
-  .gl-k{display:flex;flex-direction:column;font:700 13px var(--font-body,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.gl-k small{font:500 12px var(--font-mono,monospace);letter-spacing:0;text-transform:none;margin-top:2px}
+  .gli{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px;height:62px;box-sizing:border-box;border-bottom:1px solid var(--line)}.gli:last-child{border-bottom:0}
+  .gl-k{display:flex;flex-direction:column;font:700 13px var(--font-body,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.gl-k small{font:500 12px var(--font-mono,monospace);letter-spacing:0;text-transform:none;margin-top:3px;min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gl-k{min-width:0}
   .gl-v{font:800 30px/1 var(--font-display);font-variant-numeric:tabular-nums}.gl-v.a{color:var(--accent)}.gst3 .gcol.d .gl-v.a{color:var(--def,#B8B2F5)}
   @media(max-width:760px){.gst1,.gst3{grid-template-columns:1fr}.gst2 .skpis.gk6{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:1000px) and (min-width:761px){.gst2 .skpis.gk6{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -858,6 +858,8 @@
           <option value="scored">Puntos anotados</option>
           <option value="points">Puntos generados</option>
           <option value="td">Touchdowns</option>
+          <option value="peComp">Puntos extra</option>
+          <option value="pePts">Puntos de PE</option>
           <option value="amagues">Amagues</option>
         </optgroup>
         <optgroup label="Pase">
@@ -865,6 +867,7 @@
           <option value="passYD">Yardas de pase</option>
           <option value="promPass">Prom. yds pase</option>
           <option value="pasTD">TD de pase</option>
+          <option value="pasPE">PE de pase</option>
           <option value="pasPct">% Pases</option>
         </optgroup>
         <optgroup label="Recepción y corrida">
@@ -875,6 +878,7 @@
           <option value="runs">Corridas</option>
           <option value="runYD">Yardas corrida</option>
           <option value="promRun">Prom. yds corrida</option>
+          <option value="runTD">TD de corrida</option>
         </optgroup>
         <optgroup label="Defensa">
           <option value="flagBien">Flags</option>
@@ -2407,8 +2411,8 @@ function peSummaryOf(list){try{const ps=list.filter(p=>p.tipo!=="falta");
   const r={att:ps.length,ok:0,pts:0,x1:0,x1ok:0,x2:0,x2ok:0},why={};
   ps.forEach(p=>{const two=p.pePts===2||(p.pePts!==1&&p.spot!=null&&p.spot<=42);const ok=p.pePts>0;if(ok){r.ok++;r.pts+=p.pePts;}
    if(two){r.x2++;if(ok)r.x2ok++;}else{r.x1++;if(ok)r.x1ok++;}
-   if(!ok){const m=p.tipo==="sack"?"sack":p.tipo==="mal centro"?"mal centro":p.res==="X"?"intercepción":p.res==="D"?"drop":p.tipo==="corrida"?"corrida":"incompleto";why[m]=(why[m]||0)+1;}});
-  const pl={incompleto:"incompletos",intercepción:"intercepciones",sack:"sacks",drop:"drops","mal centro":"mal centro",corrida:"corridas"};
+   if(!ok){const m=p.tipo==="sack"?"sack":(p.tipo==="mal centro"||p.tipo==="perdida de down")?"pérdida de down":p.res==="X"?"intercepción":p.res==="D"?"drop":p.tipo==="corrida"?"corrida":"incompleto";why[m]=(why[m]||0)+1;}});
+  const pl={incompleto:"incompletos",intercepción:"intercepciones",sack:"sacks",drop:"drops","pérdida de down":"pérdidas de down",corrida:"corridas"};
   r.why=Object.entries(why).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${v} ${v>1?pl[k]:k}`).join(" · ");return r;}catch(e){return null;}}
 function renderSeasonKpis(t){
   const el=$("#seasonKpis"); if(!el)return;
@@ -2447,7 +2451,7 @@ function renderTeamCard(total){
     <div class="tf-head">${logo?`<img class="tf-logo" src="${logo}">`:''}<div><div class="tf-name">Total FENIX</div><div class="tf-sub">${rec.jugados} partidos · ${rec.v}V-${rec.d}D · ${seasonSide==="off"?"Ofensiva":"Defensiva"}</div></div></div>
     <div class="tf-grid">${groups.map(mini).join("")}</div></div>`;
 }
-const UNIT={points:"pts",scored:"pts",td:"TD",amagues:"amag",com:"comp",passYD:"yds",pasTD:"TD",pasPct:"%",recPct:"%",flagPct:"%",safety:"safety",promPass:"yds/pase",promRec:"yds/rec",promRun:"yds/corr",
+const UNIT={peComp:"PE",pePts:"pts",pasPE:"PE",runTD:"TD",points:"pts",scored:"pts",td:"TD",amagues:"amag",com:"comp",passYD:"yds",pasTD:"TD",pasPct:"%",recPct:"%",flagPct:"%",safety:"safety",promPass:"yds/pase",promRec:"yds/rec",promRun:"yds/corr",
   recComp:"rec",ydRec:"yds",runs:"runs",runYD:"yds",flagBien:"flags",deflec:"defl",intercep:"int",sack:"sacks",pick6:"pick6"};
 const PCT_DENOM={pasPct:"_dTotal",recPct:"_dRecTot",flagPct:"_dFlagTot"};
 const AVG_DENOM={promPass:"_dCom",promRec:"_dRecPos",promRun:"_dRuns"};
@@ -3071,7 +3075,7 @@ function playDesc(p,next,isLast){const n=x=>x?"#"+x:"",yd=p.yd!=null?Math.round(
   else if(p.res==="X"){txt=o?`Intercepción a ${n(p.qb)}`:`Intercepción ${n(p.intc)}`;if(p.dsv)sb.push(`desvío ${n(p.dsv)}`);if(p.ret&&p.pt)sb.push(`devolución ${Math.max(0,Math.round(p.pt[1]-p.ret[1]))} yd`);tag=p.pick6||p.pick6r||p.pick2||p.pick2r?(p.pe?"PICK 2":"PICK 6"):"INT";}}
  else if(p.tipo==="corrida"){txt=o?`Corrida ${n(p.run)}`:(p.flag&&!p.td?`Flag ${n(p.flag)} · corrida rival`:"Corrida rival");if(yd!=null)sb.push(`${yd} yd`);if(p.am)sb.push(`${p.am} amague${p.am>1?"s":""}`);}
  else if(p.tipo==="sack"){txt=o?`Sack a ${n(p.qb)}`:`Sack ${n(p.sack)}`;if(yd!=null)sb.push(`${yd} yd`);}
- else if(p.tipo==="mal centro"){txt="Mal centro";sb.push("pierde el down");}
+ else if(p.tipo==="mal centro"||p.tipo==="perdida de down"){txt="Pérdida de down";}
  else if(p.tipo==="falta"){txt=`Falta ${p.fF?(o?"Fenix ":"Fenix ")+n(p.fF):p.fR!==undefined&&p.fR!==""?"rival":"rival"}`;}
  else txt=p.tipo;
  if(p.ft&&p.tipo!=="falta")sb.push(`falta: ${p.ft}${p.acc?` (${p.acc==="falta"?"se aceptó la falta":"se aceptó la jugada"})`:""}`);else if(p.ft)sb.push(p.ft);
@@ -3148,7 +3152,7 @@ function gameTVHTML(part,mode){
  if(peG.att)kp[0].s=`PE ${peG.ok}/${peG.att}`+(peG.x1?` · x1 ${peG.x1ok}/${peG.x1}`:"")+(peG.x2?` · x2 ${peG.x2ok}/${peG.x2}`:"");
  if(mode==="stats"){const GS=3,cd=(c,d)=>`<div class="skpi ${c.a?'a':''}"><span class="skpi-k">${c.k}</span><div class="skpi-m"><b class="skpi-v">${c.v}</b>${c.s?`<span class="skpi-s">${c.s}</span>`:''}</div></div>`;
   const hd=(t,d)=>`<div class="gsh2 ${d?"d":""}"><i></i>${t}</div>`;
-  if(GS===3){const li=(c)=>`<div class="gli"><span class="gl-k">${c.k}${c.s?`<small>${c.s}</small>`:""}</span><b class="gl-v ${c.a?"a":""}">${c.v}</b></div>`;
+  if(GS===3){const li=(c)=>`<div class="gli"><span class="gl-k">${c.k}<small>${c.s||"&nbsp;"}</small></span><b class="gl-v ${c.a?"a":""}">${c.v}</b></div>`;
    return `<div class="pm-card gst3"><div class="gcol">${hd("Ataque")}${kp.map(li).join("")}</div><div class="gcol d">${hd("Defensa",1)}${kd.map(li).join("")}</div></div>`;}
   if(GS===2)return `<div class="pm-card gst2">${hd("Ataque")}<div class="skpis gk6">${kp.map(cd).join("")}</div>${hd("Defensa",1)}<div class="skpis def gk6">${kd.map(cd).join("")}</div></div>`;
   return `<div class="pm-card gst1"><div class="gcol">${hd("Ataque")}<div class="skpis gk2">${kp.map(cd).join("")}</div></div><div class="gcol">${hd("Defensa",1)}<div class="skpis def gk2">${kd.map(cd).join("")}</div></div></div>`;}
@@ -3257,11 +3261,10 @@ function wireSeasonMap(){const el=$("#seasonMap");if(!el)return;el.addEventListe
 function playerMapHTML(n){if(!PM)return "";const S=PMS.player;n=String(n);S.num=n;const all=PM.plays().filter(p=>(!p.pe||(p.side==="d"&&p.pick2))&&!p.anul),of=all.filter(p=>p.side==="o");
  const R={qb:of.filter(p=>p.tipo==="pase"&&p.qb===n),rec:of.filter(p=>p.tipo==="pase"&&p.rec===n),run:of.filter(p=>p.tipo==="corrida"&&p.run===n),def:all.filter(p=>p.side==="d"&&(p.def===n||p.fe.includes(n)||p.dsv===n))};
  const head=`<div class="pm-bar"><b class="pm-t">Mapa</b>`;
- if(!S.show)return `<button class="pm-show" data-pp="show" data-v="1">Ver mapa</button>`;
- if(!R.qb.length&&!R.rec.length&&!R.run.length&&!R.def.length)return `<div class="pm-card">${head}<button class="pm-hide" data-pp="show" data-v="">Ocultar mapa</button></div>${noMapMsg("Sin jugadas con ubicación todavía. El mapa se arma con los partidos cargados en el anotador nuevo.")}</div>`;
+ if(!R.qb.length&&!R.rec.length&&!R.run.length&&!R.def.length)return `<div class="pm-card">${head}</div>${noMapMsg("Sin jugadas con ubicación todavía. El mapa se arma con los partidos cargados en el anotador nuevo.")}</div>`;
  if(!S.role||!R[S.role].length){S.role=["qb","rec","run","def"].sort((a,b)=>R[b].length-R[a].length)[0];if(S.role==="def")S.view="rutas";}
  const type=S.role==="run"?"corr":"pase",isD=S.role==="def";
- return `<div class="pm-card">${head}<div class="seg pm-seg">${[["qb","QB"],["rec","Receptor"],["run","Corridas"],["def","Defensa"]].map(([k,l])=>`<button data-pp="role" data-v="${k}" class="${S.role===k?"on":""}${k==="def"&&S.role===k?" d":""}" ${R[k].length?"":"disabled"}>${l} · ${R[k].length}</button>`).join("")}</div><div class="seg pm-seg"><button data-pp="view" data-v="rutas" class="${S.view==="rutas"?"on":""}">${isD?"Flags":"Rutas"}</button><button data-pp="view" data-v="zonas" class="${S.view==="zonas"?"on":""}">Zonas</button></div><button class="pm-hide" data-pp="show" data-v="">Ocultar mapa</button></div>
+ return `<div class="pm-card">${head}<div class="seg pm-seg">${[["qb","QB"],["rec","Receptor"],["run","Corridas"],["def","Defensa"]].map(([k,l])=>`<button data-pp="role" data-v="${k}" class="${S.role===k?"on":""}${k==="def"&&S.role===k?" d":""}" ${R[k].length?"":"disabled"}>${l} · ${R[k].length}</button>`).join("")}</div><div class="seg pm-seg"><button data-pp="view" data-v="rutas" class="${S.view==="rutas"?"on":""}">${isD?"Flags":"Rutas"}</button><button data-pp="view" data-v="zonas" class="${S.view==="zonas"?"on":""}">Zonas</button></div></div>
   <div class="pm-grid"><div>${isD?PM.defSVG(R.def,S.view==="zonas"?"zonas":"rutas",n):PM.mapSVG(R[S.role],type,S.view)}</div><div class="pm-side">${isD?defKPIs(R.def,n):PM.sideKPIs(R[S.role],type,S.role)}</div></div></div>`;}
 function renderPlayerMap(){const el=document.getElementById("ppMap");if(!el||!PMS.player.num)return;el.innerHTML=playerMapHTML(PMS.player.num);}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-lf]");if(b){PM.toggle(b.dataset.lf);try{renderGameExtra();}catch(_){}try{renderSeasonMap();}catch(_){}renderPlayerMap();return;}
