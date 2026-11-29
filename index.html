@@ -2914,9 +2914,12 @@ var PM=(function(){
   const key=OFF.rows.length+"|"+DEF.rows.length+"|"+(OFF.rows[0]||[]).length+"|"+(DEF.rows[0]||[]).length;
   if(cache&&cacheKey===key)return cache;
   const out=[];
-  OFF.rows.forEach(r=>{let tipo=cv(OFF,r,"tipo jugada"),legacy=false;const ptx=cv(OFF,r,"pt ext");
+  const lastTD={};/* Google (gviz) borra el texto "PE" de la columna down porque el resto son números: se reconoce el PE por otros datos */
+  OFF.rows.forEach(r=>{let tipo=cv(OFF,r,"tipo jugada"),legacy=false;const ptx=cv(OFF,r,"pt ext");const _pa=cv(OFF,r,"Partido"),_dn=cv(OFF,r,"down");
+   const peGviz=_dn===""&&!!tipo&&(ptx!==""||!!cv(OFF,r,"motivo pe")||!!cv(OFF,r,"jugador p ext")||!!cv(OFF,r,"pasador pe fallado")||!!cv(OFF,r,"jugador pe fallado")||lastTD[_pa]===true);
+   if(tipo)lastTD[_pa]=!!cv(OFF,r,"td jugador")&&_dn!=="PE"&&!peGviz;
    if(!tipo){if(ptx===""&&!cv(OFF,r,"jugador p ext")&&!cv(OFF,r,"jugador pe fallado"))return;legacy=true;tipo=(cv(OFF,r,"asist p ext")||cv(OFF,r,"pasador pe fallado"))?"pase":"corrida";}
-   const pe=cv(OFF,r,"down")==="PE"||legacy;
+   const pe=cv(OFF,r,"down")==="PE"||legacy||peGviz;
    const p={side:"o",part:cv(OFF,r,"Partido"),jug:+cv(OFF,r,"jugada")||0,drive:+cv(OFF,r,"drive")||0,tipo,res:cv(OFF,r,"resultado"),spot:num(cv(OFF,r,"spot")),down:cv(OFF,r,"down"),tiempo:cv(OFF,r,"tiempo"),
     pt:pt(cv(OFF,r,"recep x,y")),fin:pt(cv(OFF,r,"fin x,y")),ini:pt(cv(OFF,r,"inicio x,y")),pe,anul:!!cv(OFF,r,"jugada anulada")};
    p.qb=cv(OFF,r,"pasador")||cv(OFF,r,"pas inc")||cv(OFF,r,"pasador pe fallado")||cv(OFF,r,"asist p ext")||(tipo==="sack"?cv(OFF,r,"sack"):"");
