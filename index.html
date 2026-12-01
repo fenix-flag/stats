@@ -807,6 +807,8 @@
   .gtiles.pptabs{grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0 12px}.pf-grids[hidden],#ppMap[hidden],.pplog[hidden]{display:none!important}
   #ppMap{margin-top:0}.pplog .pf-logbar{margin-top:0}
   @media(max-width:900px){.gtiles.pptabs{grid-template-columns:repeat(3,minmax(0,1fr))}.gtiles.pptabs small{display:none}}
+  #seasonTable tbody tr:hover td.tdnum,#seasonTable tbody tr:hover td.tdn,#gameTable tbody tr:hover td.tdnum,#gameTable tbody tr:hover td.tdn{background:var(--panel-2)}
+  #seasonTable tr.pm-sel td.tdnum,#seasonTable tr.pm-sel td.tdn{background:linear-gradient(rgba(249,115,22,.14),rgba(249,115,22,.14)),var(--panel)!important}
 </style>
 </head>
 <body class="vliga">
@@ -2132,11 +2134,11 @@ function tableFromCSV(csv){const rows=parseCSV(csv);const head=(rows[0]||[]).map
 /* ---------- estado ---------- */
 let OFF={idx:{},rows:[]}, DEF={idx:{},rows:[]}, ROSTER=[];
 let seasonSide="pase", gameSide="off";
-let sortState={pase:{k:"passYD",dir:-1},rec:{k:"ydRec",dir:-1},run:{k:"runYD",dir:-1},anot:{k:"td",dir:-1},def:{k:"flagBien",dir:-1}};
+let sortState={pase:{k:"com",dir:-1},rec:{k:"recComp",dir:-1},run:{k:"runs",dir:-1},anot:{k:"td",dir:-1},def:{k:"flagBien",dir:-1}};
 let gameSort={off:{k:"num",dir:1},def:{k:"num",dir:1}};
 let plogSort={k:"game",dir:1},plogQ="",ppTab="plog";
 let selectedPlayer=null;
-const DEF_SEASON={pase:{k:"passYD",dir:-1},rec:{k:"ydRec",dir:-1},run:{k:"runYD",dir:-1},anot:{k:"td",dir:-1},def:{k:"flagBien",dir:-1}};
+const DEF_SEASON={pase:{k:"com",dir:-1},rec:{k:"recComp",dir:-1},run:{k:"runs",dir:-1},anot:{k:"td",dir:-1},def:{k:"flagBien",dir:-1}};
 const DEF_GAME={off:{k:"num",dir:1},def:{k:"num",dir:1}};
 const DEF_PLOG={k:"game",dir:1};
 function nextSort(c,d,k){if(c.k!==k)return{k,dir:-1};if(c.dir===-1)return{k,dir:1};return{k:d.k,dir:d.dir};}
@@ -2224,7 +2226,7 @@ function defStats(rows,I,n){
     if(numId(r[I["pick 6"]])===n)pick6++;
     if(I["pick 2"]!=null&&numId(r[I["pick 2"]])===n)pick2++;
     if(I["yd intercep"]!=null&&numId(r[I["intercepcion"]])===n)ydInt+=numVal(r[I["yd intercep"]]);
-    if(numId(r[I["sacks"]])===n)sack++;
+    if(numId(r[I["sacks"]])===n){sack++;if(numId(r[I["flag capturado"]])!==n)flagBien++;}
     if(numId(r[I["safety"]])===n)safety++;
     if(numId(r[I["faltas realizadas"]])===n)dfaltH++;
     if(numId(r[I["faltas recibidas"]])===n)dfaltR++;
@@ -2933,13 +2935,14 @@ var PM=(function(){
    out.push(p);});
   const fe={};
   const dsv={};
-  DEF.rows.forEach(r=>{if(cv(DEF,r,"tipo jugada"))return;const k=cv(DEF,r,"Partido")+"#"+cv(DEF,r,"jugada");const n=cv(DEF,r,"flag errado");if(n)(fe[k]=fe[k]||[]).push(n);const v=cv(DEF,r,"pase desviado");if(v)dsv[k]=v;});
+  DEF.rows.forEach(r=>{if(cv(DEF,r,"tipo jugada"))return;const k=cv(DEF,r,"Partido")+"#"+cv(DEF,r,"jugada");const n=cv(DEF,r,"flag errado");if(n)(fe[k]=fe[k]||[]).push(n);const v=cv(DEF,r,"pase desviado");if(v)(dsv[k]=dsv[k]||[]).push(v);});
   DEF.rows.forEach(r=>{const tipo=cv(DEF,r,"tipo jugada");if(!tipo)return;
    const pe=cv(DEF,r,"down")==="PE"||cv(DEF,r,"situacion")==="PE";
    const p={side:"d",part:cv(DEF,r,"Partido"),jug:+cv(DEF,r,"jugada")||0,drive:+cv(DEF,r,"drive")||0,tipo,res:cv(DEF,r,"resultado"),spot:num(cv(DEF,r,"spot")),down:cv(DEF,r,"down"),tiempo:cv(DEF,r,"tiempo"),
     pt:pt(cv(DEF,r,"recep x,y")),fin:pt(cv(DEF,r,"fin x,y")),ini:pt(cv(DEF,r,"inicio x,y")),ret:pt(cv(DEF,r,"devolucion x,y")),pe,anul:!!cv(DEF,r,"jugada anulada")};
-   p.flag=cv(DEF,r,"flag capturado");p.defl=cv(DEF,r,"pase desviado");p.intc=cv(DEF,r,"intercepcion");p.sack=cv(DEF,r,"sacks");
-   p.def=p.flag||p.defl||p.intc||p.sack;p.fe=fe[p.part+"#"+p.jug]||[];p.dsv=dsv[p.part+"#"+p.jug]||"";
+   p.flag=cv(DEF,r,"flag capturado")||(tipo==="sack"?cv(DEF,r,"sacks"):"");p.defl=cv(DEF,r,"pase desviado");p.intc=cv(DEF,r,"intercepcion");p.sack=cv(DEF,r,"sacks");
+   p.def=p.flag||p.defl||p.intc||p.sack;p.fe=fe[p.part+"#"+p.jug]||[];{const L=dsv[p.part+"#"+p.jug]||[];if(p.res==="X"){p.dsv=L[0]||"";p.dsx=L.slice(1);}else{p.dsv="";p.dsx=L.filter(x=>x!==p.defl);}}
+   p.dfl=[p.res==="F"?p.defl:"",p.dsv].concat(p.dsx).filter(Boolean);
    p.pick6=cv(DEF,r,"pick 6");p.pick2=cv(DEF,r,"pick 2");p.safety=cv(DEF,r,"safety");
    p.ft=cv(DEF,r,"tipo falta");p.fF=cv(DEF,r,"faltas realizadas");p.fR=cv(DEF,r,"faltas recibidas");p.am=+cv(DEF,r,"amagues")||0;p.acc=cv(DEF,r,"falta aceptada");
    p.td=!!(cv(DEF,r,"td rival")||cv(DEF,r,"pe rival"));p.pePts=pe?(+cv(DEF,r,"pe rival")||0):0;p.yd=num(cv(DEF,r,"yd rival"));
@@ -3012,9 +3015,9 @@ var PM=(function(){
  function defSVG(d,view,n){if(view==="zonas")return mapSVG(d.filter(p=>p.tipo==="pase"&&!p.pe),"pase","zonas","184,178,245")+`<p class="pm-note">${n?"Zonas donde este jugador participó en la jugada: sacó o erró el flag, desvió o interceptó. Cada zona muestra <b>completos / intentos</b> del rival: los completos son pases donde él sacó (o erró) el flag, y si dice <b>0/1</b> es que ahí hizo una intercepción o un desvío.":"Pases del rival por zona, medidos desde la línea de scrimmage: <b>completos / intentos</b> y % de completos. Lo que no es completo son pases incompletos, desviados o interceptados."}</p>`;
   let h=base(""),miss=0;h+=`<circle cx="125" cy="${LOS+30}" r="8" fill="#B8B2F5"/>`;const me=v=>!n||v===n;
   d.forEach(p=>{if(p.spot==null)return;const f=p.fin||p.pt;
-   if(p.pt&&p.dsv&&me(p.dsv)&&vis(["F"])){const[x,y]=P(p.pt[0],Math.min(26,p.pt[1]-p.spot));h+=`<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="#F87171" stroke-width="2"/>`;}
+   if(p.pt&&p.res!=="F"&&p.dfl.some(me)&&vis(["F"])){const[x,y]=P(p.pt[0],Math.min(26,p.pt[1]-p.spot));h+=`<circle cx="${x}" cy="${y}" r="4.5" fill="#F87171" stroke="#0E0F12" stroke-width="1"/>`;}
    if(f&&p.flag&&!p.td&&me(p.flag)&&vis(["FL"])){const[fx,fy]=P(f[0],Math.min(26,f[1]-p.spot));h+=FLAG(fx,fy);}
-   if(p.pt&&p.res==="F"&&me(p.defl)&&vis(["F"])){const[x,y]=P(p.pt[0],Math.min(26,p.pt[1]-p.spot));h+=`<circle cx="${x}" cy="${y}" r="4.5" fill="#F87171" stroke="#0E0F12" stroke-width="1"/>`;}
+   if(p.pt&&p.res==="F"&&p.dfl.some(me)&&vis(["F"])){const[x,y]=P(p.pt[0],Math.min(26,p.pt[1]-p.spot));h+=`<circle cx="${x}" cy="${y}" r="4.5" fill="#F87171" stroke="#0E0F12" stroke-width="1"/>`;}
    if(p.res==="X"&&me(p.intc)){const ip=p.pt||p.ret;const pk=!!(p.pick6||p.pick2);
     if(!ip)miss++;
     else if(pk&&vis(["PK","X"])){const[x,y]=P(ip[0],Math.min(26,ip[1]-p.spot));const e=p.ret&&p.ret!==ip?P(p.ret[0],Math.max(-7,Math.min(26,p.ret[1]-p.spot))):[x,320];h+=`<line x1="${x}" y1="${y}" x2="${e[0]}" y2="${e[1]}" stroke="${TDY}" stroke-width="2.2"/><circle cx="${x}" cy="${y}" r="3.5" fill="#60A5FA"/>`+BALL(e[0],Math.min(312,e[1]));}
@@ -3190,7 +3193,7 @@ function gamePaneHTML(part){const S=PMS.game,has=gamePlays(part).length>0,riv=ri
  const all=gamePlays(part).filter(p=>p.side===S.team&&(!p.pe||(S.type==="def"&&p.pick2))&&(S.type==="def"||p.tipo===(S.type==="pase"?"pase":"corrida")));
  const keyQ=S.team==="o"?(S.type==="pase"?[["qb","Pasa"],["rec","Recibe"]]:[["run","Corre"]]):[["def","Defendió"]];
  const opts=keyQ.map(([k,l])=>{const ids=[...new Set(all.map(p=>p[k]).filter(Boolean))].sort((a,b)=>a-b);return ids.length?`<optgroup label="${l}">${ids.map(n=>`<option value="${k}:${n}" ${S.pl===k+":"+n?"selected":""}>${pmName(n)}</option>`).join("")}</optgroup>`:"";}).join("");
- let d=all;if(S.pl){const[k,v]=S.pl.split(":");d=d.filter(p=>p[k]===v||(S.type==="def"&&(p.fe.includes(v)||p.dsv===v)));}
+ let d=all;if(S.pl){const[k,v]=S.pl.split(":");d=d.filter(p=>p[k]===v||(S.type==="def"&&(p.fe.includes(v)||p.dfl.includes(v))));}
  const tc=S.team==="o"?"249,115,22":"184,178,245";
  return `<div class="pm-card"><div class="pm-bar"><div class="seg pm-seg"><button data-pm="team" data-v="o" class="${S.team==="o"?"on":""}">Fenix</button><button data-pm="team" data-v="d" class="${S.team==="d"?"on d":""}">${esc(riv)}</button></div>
   <div class="seg pm-seg"><button data-pm="type" data-v="pase" class="${S.type==="pase"?"on":""}">Pases</button><button data-pm="type" data-v="corr" class="${S.type==="corr"?"on":""}">Corridas</button>${S.team==="d"?`<button data-pm="type" data-v="def" class="${S.type==="def"?"on":""}">Nuestra defensa</button>`:""}</div>
@@ -3199,7 +3202,7 @@ function gamePaneHTML(part){const S=PMS.game,has=gamePlays(part).length>0,riv=ri
   <div class="pm-grid"><div>${S.type==="def"?PM.defSVG(d,S.view==="zonas"?"zonas":"rutas",S.pl?S.pl.split(":")[1]:""):PM.mapSVG(d,S.type,S.view,tc)}</div><div class="pm-side">${S.type==="def"?defKPIs(d,S.pl?S.pl.split(":")[1]:""):PM.sideKPIs(d,S.type,S.team==="d"?"rival":S.pl.startsWith("rec")?"rec":"qb")}</div></div></div>`;}
 function defKPIs(d,n){const B=PM.box,me=v=>!n||v===n;const pas=d.filter(p=>p.tipo==="pase"),c=pas.filter(p=>p.res==="C");
  const fl=d.filter(p=>p.flag&&me(p.flag)).length,er=d.reduce((a,p)=>a+p.fe.filter(me).length,0);
- const df=d.filter(p=>p.res==="F"&&me(p.defl)).length+d.filter(p=>p.dsv&&me(p.dsv)).length,ic=d.filter(p=>p.res==="X"&&me(p.intc)).length,sk=d.filter(p=>p.tipo==="sack"&&me(p.sack)).length;
+ const df=d.filter(p=>p.dfl&&p.dfl.some(me)).length,ic=d.filter(p=>p.res==="X"&&me(p.intc)).length,sk=d.filter(p=>p.tipo==="sack"&&me(p.sack)).length;
  return B("Flags",fl,`${fl+er?Math.round(fl/(fl+er)*100):0}% · ${er} errado${er===1?"":"s"}`)+B("Desvíos · Intercep.",`${df} · ${ic}`)+B("Sacks",sk)+(n?"":B("Nos completaron",`${c.length}/${pas.length}`,pas.length?Math.round(c.length/pas.length*100)+"%":"")+B("TD en contra",d.filter(p=>p.td).length));}
 function fitSelEl(sel){if(!sel||!sel.options.length)return;try{const cs=getComputedStyle(sel),o=sel.options[sel.selectedIndex],m=document.createElement("span");m.textContent=o?o.textContent:"";Object.assign(m.style,{position:"absolute",visibility:"hidden",whiteSpace:"nowrap",font:cs.font,letterSpacing:cs.letterSpacing,textTransform:cs.textTransform});document.body.appendChild(m);sel.style.width=Math.ceil(m.getBoundingClientRect().width+parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+3)+"px";m.remove();}catch(e){}}
 function renderGameExtra(){if(!PM)return;const part=$("#gameSel").value;const tv=$("#gameTV");if(!tv)return;
@@ -3227,7 +3230,7 @@ function wireGameExtra(){const sw=$("#gameSw");if(!sw)return;
 
 /* ---------- Temporada ---------- */
 function seasonMapHTML(){const S=PMS.season,all=PM.plays().filter(p=>!p.anul),side=seasonSide;
- const ids=new Set();all.forEach(p=>{if(side==="def"){if(p.side!=="d")return;[p.def,p.dsv].concat(p.fe||[]).forEach(x=>x&&ids.add(x));return;}if(p.side!=="o")return;
+ const ids=new Set();all.forEach(p=>{if(side==="def"){if(p.side!=="d")return;[p.def].concat(p.dfl||[],p.fe||[]).forEach(x=>x&&ids.add(x));return;}if(p.side!=="o")return;
   if(side==="pase"&&p.tipo==="pase"&&!p.pe&&p.qb)ids.add(p.qb);if(side==="rec"&&p.tipo==="pase"&&!p.pe&&p.rec)ids.add(p.rec);if(side==="run"&&p.tipo==="corrida"&&!p.pe&&p.run)ids.add(p.run);
   if(side==="anot"&&p.td){const w=p.tipo==="pase"?p.rec:p.run;if(w)ids.add(w);}});
  if(side==="anot")all.forEach(p=>{if(p.side==="d"&&p.pick6)ids.add(p.pick6);});
@@ -3262,7 +3265,7 @@ function wireSeasonMap(){const el=$("#seasonMap");if(!el)return;el.addEventListe
 
 /* ---------- Ficha ---------- */
 function playerMapHTML(n){if(!PM)return "";const S=PMS.player;n=String(n);S.num=n;const all=PM.plays().filter(p=>(!p.pe||(p.side==="d"&&p.pick2))&&!p.anul),of=all.filter(p=>p.side==="o");
- const R={qb:of.filter(p=>p.tipo==="pase"&&p.qb===n),rec:of.filter(p=>p.tipo==="pase"&&p.rec===n),run:of.filter(p=>p.tipo==="corrida"&&p.run===n),def:all.filter(p=>p.side==="d"&&(p.def===n||p.fe.includes(n)||p.dsv===n))};
+ const R={qb:of.filter(p=>p.tipo==="pase"&&p.qb===n),rec:of.filter(p=>p.tipo==="pase"&&p.rec===n),run:of.filter(p=>p.tipo==="corrida"&&p.run===n),def:all.filter(p=>p.side==="d"&&(p.def===n||p.fe.includes(n)||p.dfl.includes(n)))};
  const head=`<div class="pm-bar"><b class="pm-t">Mapa</b>`;
  if(!R.qb.length&&!R.rec.length&&!R.run.length&&!R.def.length)return `<div class="pm-card">${head}</div>${noMapMsg("Sin jugadas con ubicación todavía. El mapa se arma con los partidos cargados en el anotador nuevo.")}</div>`;
  if(!S.role||!R[S.role].length){S.role=["qb","rec","run","def"].sort((a,b)=>R[b].length-R[a].length)[0];if(S.role==="def")S.view="rutas";}
